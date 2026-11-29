@@ -1,1 +1,27 @@
+# REGLAS DE ARQUITECTURA - KIPU LABS (HACK[CIS] UNI 2026 - MANANTIAL)
 
+## 1. Base de Datos (Supabase / PostgreSQL)
+- **Endpoint:** https://gxmctamifhintjqtuyfv.supabase.co
+- **Tablas activas:**
+  1. `carreras` (43 filas: C01-C40 oficiales Manantial + C41-C43 humanidades con fuentes trazables).
+  2. `perfiles_ficticios` (10 filas: P01-P10 para autocompletar inputs en Modo Evaluación/Demo).
+  3. `items_interactivos` (30 filas: Reels Nivel 1 y Nivel 2, 4 Micro-retos y 3 Trueques).
+  4. `sesiones_orientacion` (Memoria conductual anónima Zero-PII).
+
+## 2. Reglas de Seguridad y FinOps (OBLIGATORIO CUMPLIR EN CÓDIGO)
+- **Pre-filtrado FinOps antes del LLM:** Nunca enviar las 43 carreras completas al prompt del modelo de IA. Llamar siempre a:
+  `supabase.rpc('buscar_carreras_candidatas', { p_tags: [...], p_presupuesto_max: 800 })`
+- **Reels Adaptativos (2 Oleadas):**
+  - Oleada 1: `SELECT * FROM items_interactivos WHERE modulo = 'reel_intereses' AND nivel_profundidad = 1` (10 tarjetas generales).
+  - Oleada 2: `supabase.rpc('obtener_items_adaptativos', { p_areas_ganadoras: ['Tecnología', 'Ingeniería'], p_limite: 5 })`
+- **Privacidad Zero-PII en `sesiones_orientacion`:**
+  - **PROHIBIDO** hacer `.from('sesiones_orientacion').select()` o `.update()` directo (fallará por RLS).
+  - Crear sesión: `supabase.rpc('crear_sesion_segura', { p_alias: 'Explorador', p_perfil_demo_id: null })`
+  - Leer sesión: `supabase.rpc('obtener_sesion_segura', { p_codigo: 'KIPU-XXXX' })`
+  - Actualizar sesión: `supabase.rpc('actualizar_sesion_segura', { p_codigo: 'KIPU-XXXX', p_datos: {...} })`
+
+## 3. Reglas de Negocio Manantial
+- Nunca pedir nombre real, DNI, correo ni colegio (privacidad de menores).
+- Mostrar costos siempre usando `etiqueta_costo` (rango o mención a pública, nunca S/ 0 aislado).
+- Si `costo_es_referencial = true`, mostrar explícitamente `fuente_datos` en la tarjeta.
+- Recomendar siempre **3 rutas comparables** con explicación ("El Porqué") y vista **Modo Familia**.
